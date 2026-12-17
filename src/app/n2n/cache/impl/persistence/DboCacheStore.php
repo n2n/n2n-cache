@@ -129,6 +129,7 @@ class DboCacheStore implements CacheStore {
 			$metaManager->flush();
 		} catch (DboException $e) {
 			try {
+				$dataBase = $metaManager->createDataBase();
 				if ($this->pdoCacheEngine->doesDataTableExist($dataBase)
 						&& $this->pdoCacheEngine->doesCharacteristicTableExist($dataBase)) {
 					return;
