@@ -102,7 +102,10 @@ class DboCacheStore implements CacheStore {
 		}
 	}
 
-	private function checkTables(): bool {
+	/**
+	 * @throws DboException
+	 */
+	private function checkTables(): void {
 		$tablesCreated = false;
 
 		$metaManager = $this->dbo->createMetaManager();
@@ -118,11 +121,22 @@ class DboCacheStore implements CacheStore {
 			$tablesCreated = true;
 		}
 
-		if ($tablesCreated) {
-			$metaManager->flush();
+		if (!$tablesCreated) {
+			return;
 		}
 
-		return $tablesCreated;
+		try {
+			$metaManager->flush();
+		} catch (DboException $e) {
+			try {
+				if ($this->pdoCacheEngine->doesDataTableExist($dataBase)
+						&& $this->pdoCacheEngine->doesCharacteristicTableExist($dataBase)) {
+					return;
+				}
+			} catch (DboException $e) {}
+
+			throw $e;
+		}
 	}
 
 	public function store(string $name, CharacteristicsList $characteristicsList, mixed $data, ?\DateInterval $ttl = null,
